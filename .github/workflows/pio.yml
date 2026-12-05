@@ -10,6 +10,7 @@ on:
       - "back/include/**"
       - "back/lib/**"
       - "back/src/**"
+      - "back/data/**"
       - "platformio.ini"
       - ".github/workflows/pio.yml"
   pull_request:
@@ -20,6 +21,7 @@ on:
       - "back/include/**"
       - "back/lib/**"
       - "back/src/**"
+      - "back/data/**"
       - "platformio.ini"
       - ".github/workflows/pio.yml"
 
@@ -29,24 +31,25 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             ~/.platformio/.cache
           key: ${{ runner.os }}-pio
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
       - name: Edit .env
         run: sed -i 's/INCLUDE_MQTT=0/INCLUDE_MQTT=1/g' .env
 
-      - name: Build PlatformIO Project
-        run: pio run
-                    - name: Build PlatformIO Project
+      - name: Build Firmware
         run: pio run
 
       - name: Build LittleFS
@@ -59,12 +62,4 @@ jobs:
           path: |
             .pio/build/d1_mini-release/firmware.bin
             .pio/build/d1_mini-release/littlefs.bin
-          if-no-files-found: warn
-      - name: Upload Firmware
-        uses: actions/upload-artifact@v4
-        with:
-          name: Z906Remote-Firmware
-          path: |
-            .pio/build/d1_mini-release/firmware.bin
-            .pio/build/d1_mini-release/littlefs.bin
-          if-no-files-found: warn
+          if-no-files-found: error
