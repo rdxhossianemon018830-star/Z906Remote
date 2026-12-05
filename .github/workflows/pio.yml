@@ -1,3 +1,4 @@
+
 name: PlatformIO CI
 
 on:
@@ -48,6 +49,41 @@ jobs:
 
       - name: Edit .env
         run: sed -i 's/INCLUDE_MQTT=0/INCLUDE_MQTT=1/g' .env
+
+      - name: Set WiFi Credentials
+        env:
+          WIFI_SSID: ${{ secrets.ENV_WIFI_SSID }}
+          WIFI_PASS: ${{ secrets.ENV_WIFI_PASS }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(".env")
+          lines = p.read_text().splitlines()
+
+          values = {
+              "ENV_WIFI_SSID": os.environ["WIFI_SSID"],
+              "ENV_WIFI_PASS": os.environ["WIFI_PASS"],
+          }
+
+          found = set()
+          output = []
+
+          for line in lines:
+              key = line.split("=", 1)[0].strip() if "=" in line else ""
+              if key in values:
+                  output.append(f"{key}={values[key]}")
+                  found.add(key)
+              else:
+                  output.append(line)
+
+          for key, value in values.items():
+              if key not in found:
+                  output.append(f"{key}={value}")
+
+          p.write_text("\n".join(output) + "\n")
+          PY
 
       - name: Build Firmware
         run: pio run
